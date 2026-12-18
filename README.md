@@ -1,8 +1,12 @@
 # Flameshot 12.1.0 for KDE Plasma 5 on Wayland
 
-This community fork targets Ubuntu 22.04 and Qt 5. It was tested on Ubuntu
-22.04.5 LTS with Plasma 5.24.7 and two monitors (1920×1080 and 2560×1440).
-Capture and copy worked when launched from either monitor.
+This Qt 5 fork improves multi-monitor capture, keyboard focus and image
+copying on KDE Plasma 5 under Wayland. The Ubuntu 22.04 package uses
+XWayland for capture.
+
+Flameshot reads your display layout at runtime. There is no fixed monitor
+count, resolution or arrangement. You can start a capture from any screen
+without configuring monitor coordinates.
 
 ## Install and run
 
@@ -26,14 +30,20 @@ Select a region and press **Ctrl+C** or click **Copy**. To check for
 
 ## What changed
 
-- Under XWayland, KWin manages keyboard focus. Flameshot requests fullscreen
-  across the Xinerama monitors so the selection matches the desktop even when
-  launched from the right monitor.
+- Under XWayland, KWin manages keyboard focus. Flameshot uses the positions
+  and sizes of all displays reported by Xinerama to find the outer edges of
+  the desktop. It asks KWin to span that area with the capture window.
 - The capture process sends PNG data directly to `wl-copy` over stdin without
   temporary files. This path always uses PNG, including when JPEG is selected.
   If the command fails, Flameshot tries the Qt clipboard.
 - Standard X11 sessions skip both workarounds. Native Wayland uses the
   existing KDE clipboard integration. The multi-monitor fix requires XWayland.
+
+## Tested setup
+
+On Ubuntu 22.04.5 LTS with Plasma 5.24.7, we verified capture and clipboard
+copying from each of two side-by-side displays (1920×1080 and 2560×1440).
+Other layouts and scaling settings have not been verified.
 
 ## Build the Ubuntu package
 
