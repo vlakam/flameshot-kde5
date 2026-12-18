@@ -1,0 +1,23 @@
+# Run cpack --config packaging/debian/kde5.cmake from the repository root.
+include("${CMAKE_CURRENT_LIST_DIR}/../../build/deb/CPackConfig.cmake")
+if(NOT CPACK_INSTALL_PREFIX STREQUAL "/usr")
+    message(FATAL_ERROR "Configure the package build with -DCMAKE_INSTALL_PREFIX=/usr")
+endif()
+
+set(CPACK_GENERATOR DEB)
+set(CPACK_PACKAGE_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../../build/deb")
+set(CPACK_PACKAGE_VERSION "12.1.0+kde5.1")
+set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+set(CPACK_DEBIAN_PACKAGE_NAME "flameshot")
+set(CPACK_DEBIAN_PACKAGE_SECTION "graphics")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Vladislav Kamenev <vlakam@users.noreply.github.com>")
+set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/vlakam/flameshot-kde5")
+set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "Flameshot with KDE Plasma 5 fixes for XWayland")
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "wl-clipboard, libqt5svg5, hicolor-icon-theme")
+set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "xdg-desktop-portal-kde")
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_LIST_DIR}/../../LICENSE")
+set(CPACK_INSTALLED_DIRECTORIES "${CMAKE_CURRENT_LIST_DIR}/../../build/deb/docs;/usr/share/doc/flameshot")
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../../build/deb/docs")
+file(COPY "${CMAKE_CURRENT_LIST_DIR}/copyright" "${CMAKE_CURRENT_LIST_DIR}/../../LICENSE"
+     DESTINATION "${CMAKE_CURRENT_LIST_DIR}/../../build/deb/docs")

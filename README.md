@@ -1,3 +1,64 @@
+# Flameshot 12.1.0 for KDE Plasma 5 on Wayland
+
+This community fork targets Ubuntu 22.04 and Qt 5. It was tested on Ubuntu
+22.04.5 LTS with Plasma 5.24.7 and two monitors (1920×1080 and 2560×1440).
+Capture and copy worked when launched from either monitor.
+
+## Install and run
+
+Download the amd64 package from [Releases](https://github.com/vlakam/flameshot-kde5/releases).
+Open a terminal in the download directory and run the following command.
+
+```sh
+sudo apt install ./flameshot_12.1.0+kde5.1_amd64.deb
+```
+
+This package replaces the distribution's `flameshot` package. Quit any running
+Flameshot instance first. For a KDE custom shortcut such as **Meta+Shift+S**,
+use this command, including the XWayland setting.
+
+```sh
+env QT_QPA_PLATFORM=xcb /usr/bin/flameshot gui
+```
+
+Select a region and press **Ctrl+C** or click **Copy**. To check for
+`image/png`, run `wl-paste --list-types`.
+
+## What changed
+
+- Under XWayland, KWin manages keyboard focus. Flameshot requests fullscreen
+  across the Xinerama monitors so the selection matches the desktop even when
+  launched from the right monitor.
+- The capture process sends PNG data directly to `wl-copy` over stdin without
+  temporary files. This path always uses PNG, including when JPEG is selected.
+  If the command fails, Flameshot tries the Qt clipboard.
+- Standard X11 sessions skip both workarounds. Native Wayland uses the
+  existing KDE clipboard integration. The multi-monitor fix requires XWayland.
+
+## Build the Ubuntu package
+
+From the repository root on Ubuntu 22.04, use the standard Ubuntu repositories.
+No Qt 6, AppImage or third-party repository is required.
+
+```sh
+sudo apt install build-essential cmake dpkg-dev qtbase5-dev qttools5-dev \
+  qttools5-dev-tools libqt5svg5-dev libkf5guiaddons-dev libx11-dev \
+  libxinerama-dev wl-clipboard
+cmake -S . -B build/deb -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX=/usr -DUSE_WAYLAND_CLIPBOARD=ON
+cmake --build build/deb --parallel 4
+cpack --config packaging/debian/kde5.cmake
+```
+
+The package is written to `build/deb/`. The fork release is **v12.1.0-kde5.1**.
+The executable still reports the upstream version **v12.1.0**.
+
+---
+
+## Upstream Flameshot README
+
+The badges, releases and installation links below refer to upstream Flameshot.
+
 <div align="center">
   <p>
     <h1>
