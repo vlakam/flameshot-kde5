@@ -20,6 +20,7 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QProcess>
 #include <QStandardPaths>
 #include <qimagewriter.h>
 #include <qmimedatabase.h>
@@ -107,21 +108,42 @@ void saveToClipboardMime(const QPixmap& capture, const QString& imageType)
         auto* mimeData = new QMimeData();
 
 #ifdef USE_WAYLAND_CLIPBOARD
-        mimeData->setImageData(formattedPixmap.toImage());
-        mimeData->setData(QStringLiteral("x-kde-force-image-copy"),
-                          QByteArray());
-        KSystemClipboard::instance()->setMimeData(mimeData,
-                                                  QClipboard::Clipboard);
-#else
+        if (QGuiApplication::platformName() == "wayland") {
+            mimeData->setImageData(formattedPixmap.toImage());
+            mimeData->setData(QStringLiteral("x-kde-force-image-copy"),
+                              QByteArray());
+            KSystemClipboard::instance()->setMimeData(mimeData,
+                                                      QClipboard::Clipboard);
+            return;
+        }
+#endif
         mimeData->setData("image/" + imageType, array);
         QApplication::clipboard()->setMimeData(mimeData);
-#endif
 
     } else {
         AbstractLogger::error()
           << QObject::tr("Error while saving to clipboard");
     }
 }
+
+#ifdef Q_OS_LINUX
+static bool copyWaylandPng(const QPixmap& capture)
+{
+    QBuffer png;
+    if (!png.open(QIODevice::WriteOnly) || !capture.save(&png, "PNG")) {
+        return false;
+    }
+
+    QProcess copy;
+    copy.start("wl-copy", { "--type", "image/png" });
+    if (!copy.waitForStarted(1000) || copy.write(png.data()) != png.size()) {
+        return false;
+    }
+    copy.closeWriteChannel();
+    return copy.waitForFinished(5000) && copy.bytesToWrite() == 0 &&
+           copy.exitStatus() == QProcess::NormalExit && copy.exitCode() == 0;
+}
+#endif
 
 // If data is saved to the clipboard before the notification is sent via
 // dbus, the application freezes.
@@ -137,6 +159,16 @@ void saveToClipboard(const QPixmap& capture)
     } else {
         AbstractLogger() << QObject::tr("Capture saved to clipboard.");
     }
+#ifdef Q_OS_LINUX
+    // Bypass the XWayland clipboard bridge for image transfers.
+    if (QGuiApplication::platformName() == "xcb" &&
+        DesktopInfo().waylandDetected()) {
+        if (copyWaylandPng(capture)) {
+            return;
+        }
+        qWarning("wl-copy failed, falling back to the Qt clipboard");
+    }
+#endif
     if (ConfigHandler().useJpgForClipboard()) {
         // FIXME - it doesn't work on MacOS
         saveToClipboardMime(capture, "jpeg");

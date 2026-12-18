@@ -210,6 +210,16 @@ if (USE_WAYLAND_CLIPBOARD)
   target_link_libraries(flameshot KF5::GuiAddons)
 endif()
 
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(X11 QUIET)
+    if (TARGET X11::Xinerama)
+        target_sources(flameshot PRIVATE core/xwaylandfullscreen.cpp)
+        target_link_libraries(flameshot X11::X11 X11::Xinerama)
+        set_property(SOURCE core/flameshot.cpp APPEND PROPERTY
+                     COMPILE_DEFINITIONS HAVE_XINERAMA)
+    endif()
+endif()
+
 if (APPLE)
     set(MACOSX_BUNDLE_IDENTIFIER "org.flameshot")
     set_target_properties(

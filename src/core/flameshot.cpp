@@ -15,6 +15,7 @@
 #include "src/tools/imgupload/imguploadermanager.h"
 #include "src/tools/imgupload/storages/imguploaderbase.h"
 #include "src/utils/confighandler.h"
+#include "src/utils/desktopinfo.h"
 #include "src/utils/screengrabber.h"
 #include "src/widgets/capture/capturewidget.h"
 #include "src/widgets/capturelauncher.h"
@@ -31,8 +32,12 @@
 #include <QTimer>
 #include <QVersionNumber>
 
-#if defined(Q_OS_MACOS)
+#if defined(Q_OS_MACOS) || defined(Q_OS_LINUX)
 #include <QScreen>
+#endif
+
+#ifdef HAVE_XINERAMA
+bool spanXWaylandScreens(QWidget* widget);
 #endif
 
 Flameshot::Flameshot()
@@ -123,6 +128,33 @@ CaptureWidget* Flameshot::gui(const CaptureRequest& req)
         m_captureWindow->activateWindow();
         m_captureWindow->raise();
 #else
+#ifdef Q_OS_LINUX
+        if (QGuiApplication::platformName() == "xcb" &&
+            DesktopInfo().waylandDetected()) {
+            // Let KWin manage keyboard focus across Wayland and XWayland.
+            auto* window = m_captureWindow.data();
+            const QRect desktop =
+              QGuiApplication::primaryScreen()->virtualGeometry();
+            window->setWindowFlags(Qt::FramelessWindowHint |
+                                   Qt::WindowStaysOnTopHint);
+            window->setGeometry(desktop);
+            window->show();
+            window->raise();
+            window->activateWindow();
+#ifdef HAVE_XINERAMA
+            // Map the managed window before sending the EWMH request.
+            QGuiApplication::sync();
+            if (m_captureWindow != window) {
+                return m_captureWindow;
+            }
+            if (desktop != QGuiApplication::primaryScreen()->geometry() &&
+                spanXWaylandScreens(window)) {
+                window->showFullScreen();
+            }
+#endif
+            return window;
+        }
+#endif
         m_captureWindow->showFullScreen();
 //        m_captureWindow->show(); // For CaptureWidget Debugging under Linux
 #endif

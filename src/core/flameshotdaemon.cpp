@@ -3,6 +3,7 @@
 #include "abstractlogger.h"
 #include "confighandler.h"
 #include "flameshot.h"
+#include "src/utils/desktopinfo.h"
 #include "pinwidget.h"
 #include "screenshotsaver.h"
 #include "src/utils/globalvalues.h"
@@ -120,6 +121,15 @@ void FlameshotDaemon::createPin(QPixmap capture, QRect geometry)
 
 void FlameshotDaemon::copyToClipboard(QPixmap capture)
 {
+#ifdef Q_OS_LINUX
+    // wl-copy owns the selection after this process exits. Avoid D-Bus
+    // activation of a potentially different Flameshot installation.
+    if (QGuiApplication::platformName() == "xcb" &&
+        DesktopInfo().waylandDetected()) {
+        saveToClipboard(capture);
+        return;
+    }
+#endif
     if (instance()) {
         instance()->attachScreenshotToClipboard(capture);
         return;
